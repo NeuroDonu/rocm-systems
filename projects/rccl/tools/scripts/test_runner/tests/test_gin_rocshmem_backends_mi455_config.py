@@ -28,6 +28,8 @@ class Mi455PodSuitesTest(unittest.TestCase):
         cls.no_opt_in = suites["GIN Device MPI Tests - MI450 pod, no opt-ins (2 nodes, type unset)"]
         cls.opt_in = suites["GIN Device MPI Tests - MI450 pod, both opt-ins (2 nodes, type unset)"]
         cls.armed_1node = suites["GIN Device MPI Tests - MI450 armed puts on one host (1 node, NCCL_GIN_TYPE=7)"]
+        cls.armed_refused = suites["GIN Device MPI Tests - MI450 armed puts refused across hosts (2 nodes, no opt-ins)"]
+        cls.armed_pod = suites["GIN Device MPI Tests - MI450 pod, armed puts across hosts (2 nodes, NCCL_GIN_TYPE=7)"]
 
     def env(self, suite, test):
         return {**self.proc.get_env_variables(), **suite.get("env_variables", {}), **test.get("env_variables", {})}
@@ -65,6 +67,34 @@ class Mi455PodSuitesTest(unittest.TestCase):
             env = self.env(self.opt_in, test)
             for name in _OPT_INS:
                 self.assertEqual(env.get(name), "1", f"{test['name']}: {name}")
+
+    def test_armed_suites_run_two_hosts(self):
+        expected = {
+            "armed_refused": ["GinMPIDeviceTests.AnvilArmed_RefusedAcrossHostsOutsideAPod"],
+            "armed_pod": ["GinMPIDeviceTests.AnvilArmed_*"],
+        }
+        for attr, filters in expected.items():
+            suite = getattr(self, attr)
+            self.assertTrue(suite["suite_details"]["enabled"], attr)
+            self.assertEqual([t["test_filter"] for t in suite["tests"]], filters, attr)
+            for test in suite["tests"]:
+                self.assertEqual((test["num_ranks"], test["num_nodes"], test["num_gpus"]), (2, 2, 1), attr)
+                self.assertEqual(test["binary"], "rccl-UnitTestsMPI", attr)
+
+    def test_armed_pod_suite_reaches_the_cross_host_path(self):
+        # Anvil SDMA spans the hosts only with both opt-ins, and the armed tests need it selected.
+        for test in self.armed_pod["tests"]:
+            env = self.env(self.armed_pod, test)
+            self.assertEqual(env.get("NCCL_GIN_TYPE"), "7", test["name"])
+            for name in _OPT_INS:
+                self.assertEqual(env.get(name), "1", f"{test['name']}: {name}")
+
+    def test_armed_refusal_suite_is_outside_a_pod(self):
+        for test in self.armed_refused["tests"]:
+            env = self.env(self.armed_refused, test)
+            self.assertNotIn("NCCL_GIN_TYPE", env, test["name"])
+            for name in _OPT_INS:
+                self.assertNotIn(name, env, test["name"])
 
     def test_armed_one_host_suite(self):
         # The 2-rank armed cases at np 2; AllPeersExchange also at np 4, so SendMany and a group drive 3

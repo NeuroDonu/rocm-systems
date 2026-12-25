@@ -1,7 +1,7 @@
 {
   "system_configurations": {
     "name": "RCCL-GIN-rocSHMEM-Backends-MI455X",
-    "description": "GIN Anvil SDMA reach across hosts on MI455X: MixedBackends_TwoNodeUnsetType on a rocSHMEM-GIN build, with and without the fabric pod opt-ins; armed puts between the GPUs of one host."
+    "description": "GIN Anvil SDMA reach across hosts on MI455X: MixedBackends_TwoNodeUnsetType on a rocSHMEM-GIN build, with and without the fabric pod opt-ins; armed puts between the GPUs of one host, across hosts in a pod, and refused outside one."
   },
   "paths": {
     "workdir": "${WORKDIR:-$PWD}",
@@ -88,6 +88,47 @@
         { "name": "AnvilArmed", "description": "Armed puts to a same-host peer: payloads, completion, groups, depth, destroy and the queue budget", "test_filter": "GinMPIDeviceTests.AnvilArmed_*", "num_ranks": 2, "num_gpus": 2 },
         { "name": "AnvilArmed_np4", "description": "Every rank puts to its three peers by channel, SendMany and group; a group of two members sends a round only once both have posted it, and its destroy releases every member's parked puts", "test_filter": "GinMPIDeviceTests.AnvilArmed_AllPeersExchange_SingleNode:GinMPIDeviceTests.AnvilArmed_GroupWaitsForEveryMember_SingleNode:GinMPIDeviceTests.AnvilArmed_GroupDestroyReleasesEveryMember_SingleNode", "num_ranks": 4, "num_gpus": 4 }
       ]
+    },
+    "gin_devmpi_armed_2node": {
+      "extends": "default",
+      "description": "AICOMRCCL-4399: 2 hosts, NCCL_GIN_TYPE unset, no pod opt-ins. Anvil SDMA does not span the hosts, so an armed channel or group to the other host must be refused.",
+      "is_gtest": true,
+      "binary": "rccl-UnitTestsMPI",
+      "num_ranks": 2,
+      "num_nodes": 2,
+      "num_gpus": 1,
+      "timeout": 600,
+      "env_variables": {
+        "NCCL_GIN_ENABLE": "1",
+        "NCCL_CUMEM_ENABLE": "1",
+        "NCCL_ENV_PLUGIN": "none",
+        "NCCL_DMABUF_ENABLE": "1"
+      },
+      "tests": [
+        { "name": "AnvilArmed_RefusedAcrossHostsOutsideAPod", "description": "An armed channel or group to the rank on the other host is refused with ncclInvalidUsage", "test_filter": "GinMPIDeviceTests.AnvilArmed_RefusedAcrossHostsOutsideAPod" }
+      ]
+    },
+    "gin_devmpi_armed_2node_pod": {
+      "extends": "default",
+      "description": "AICOMRCCL-4399: 2 hosts of one pod, NCCL_GIN_TYPE=7 and both pod opt-ins. Anvil SDMA spans the hosts, so the armed-put tests create channels and groups to the rank on the other host.",
+      "is_gtest": true,
+      "binary": "rccl-UnitTestsMPI",
+      "num_ranks": 2,
+      "num_nodes": 2,
+      "num_gpus": 1,
+      "timeout": 600,
+      "env_variables": {
+        "NCCL_GIN_ENABLE": "1",
+        "NCCL_CUMEM_ENABLE": "1",
+        "NCCL_ENV_PLUGIN": "none",
+        "NCCL_DMABUF_ENABLE": "1",
+        "NCCL_GIN_TYPE": "7",
+        "RCCL_GIN_ANVIL_FABRIC_POD": "1",
+        "RCCL_GIN_ANVIL_FABRIC_MEM": "1"
+      },
+      "tests": [
+        { "name": "AnvilArmed", "description": "Armed puts to the rank on the other host: payloads, completion, groups, depth, destroy and the queue budget (the outside-a-pod refusal case skips)", "test_filter": "GinMPIDeviceTests.AnvilArmed_*" }
+      ]
     }
   },
   "test_suites": [
@@ -107,6 +148,18 @@
       "name": "GIN Device MPI Tests - MI450 armed puts on one host (1 node, NCCL_GIN_TYPE=7)",
       "description": "NCCL_GIN_TYPE=7: GinMPIDeviceTests.AnvilArmed_* at np 2, and AnvilArmed_AllPeersExchange, AnvilArmed_GroupWaitsForEveryMember and AnvilArmed_GroupDestroyReleasesEveryMember at np 4",
       "config": "gin_devmpi_armed_1node",
+      "enabled": true
+    },
+    {
+      "name": "GIN Device MPI Tests - MI450 armed puts refused across hosts (2 nodes, no opt-ins)",
+      "description": "NCCL_GIN_TYPE unset, pod opt-ins unset: an armed channel to the other host is refused",
+      "config": "gin_devmpi_armed_2node",
+      "enabled": true
+    },
+    {
+      "name": "GIN Device MPI Tests - MI450 pod, armed puts across hosts (2 nodes, NCCL_GIN_TYPE=7)",
+      "description": "NCCL_GIN_TYPE=7 and both pod opt-ins: GinMPIDeviceTests.AnvilArmed_* with the peer on the other host",
+      "config": "gin_devmpi_armed_2node_pod",
       "enabled": true
     }
   ]
