@@ -3678,12 +3678,8 @@ __global__ void anvilArmedGroupWaitsKernel(ncclWindow_t srcWin, ncclWindow_t dst
   if (anvilArmedWaitDone(ch0, 1, error, 2)) (void)anvilArmedWaitDone(ch1, 1, error, 2);
 }
 
-TEST_F(GinMPIDeviceTests, AnvilArmed_GroupWaitsForEveryMember_SingleNode) {
-  if (auto reason = ginProxyTestSkipReason(); !reason.empty())
-    GTEST_SKIP() << reason;
-  if (auto reason = anvilArmedSkipReason(); !reason.empty())
-    GTEST_SKIP() << reason;
-  if (auto reason = singleNodeReason(); !reason.empty())
+TEST_F(GinMPIDeviceTests, AnvilArmed_GroupWaitsForEveryMember) {
+  if (auto reason = armedSkipReason(); !reason.empty())
     GTEST_SKIP() << reason;
   if (!validateTestPrerequisites(/*min_processes=*/3, /*max_processes=*/8))
     GTEST_SKIP() << "Requires 3 to 8 ranks";
@@ -3962,12 +3958,8 @@ __global__ void anvilArmedPostUnevenKernel(ncclWindow_t srcWin, ncclWindow_t dst
   }
 }
 
-TEST_F(GinMPIDeviceTests, AnvilArmed_GroupDestroyReleasesEveryMember_SingleNode) {
-  if (auto reason = ginProxyTestSkipReason(); !reason.empty())
-    GTEST_SKIP() << reason;
-  if (auto reason = anvilArmedSkipReason(); !reason.empty())
-    GTEST_SKIP() << reason;
-  if (auto reason = singleNodeReason(); !reason.empty())
+TEST_F(GinMPIDeviceTests, AnvilArmed_GroupDestroyReleasesEveryMember) {
+  if (auto reason = armedSkipReason(); !reason.empty())
     GTEST_SKIP() << reason;
   if (!validateTestPrerequisites(/*min_processes=*/3, /*max_processes=*/8))
     GTEST_SKIP() << "Requires 3 to 8 ranks";

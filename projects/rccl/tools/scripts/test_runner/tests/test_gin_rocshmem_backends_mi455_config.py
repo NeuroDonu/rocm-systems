@@ -13,9 +13,8 @@ from lib.test_executor import glob_filter_matches
 
 _CONFIG = Path(__file__).resolve().parents[1] / "configs" / "gin_rocshmem_backends_mi455.json"
 _SOURCE = Path(__file__).resolve().parents[4] / "test" / "transport" / "GinDeviceMPITests.cpp"
-_ARMED_NP4 = ("GinMPIDeviceTests.AnvilArmed_AllPeersExchange_SingleNode:"
-              "GinMPIDeviceTests.AnvilArmed_GroupWaitsForEveryMember_SingleNode:"
-              "GinMPIDeviceTests.AnvilArmed_GroupDestroyReleasesEveryMember_SingleNode")
+_ARMED_NP4 = ("GinMPIDeviceTests.AnvilArmed_AllPeersExchange:GinMPIDeviceTests.AnvilArmed_GroupWaitsForEveryMember:"
+              "GinMPIDeviceTests.AnvilArmed_GroupDestroyReleasesEveryMember")
 _FILTER = "GinMPIDeviceTests.MixedBackends_TwoNodeUnsetType"
 _OPT_INS = ("RCCL_GIN_ANVIL_FABRIC_POD", "RCCL_GIN_ANVIL_FABRIC_MEM")
 
